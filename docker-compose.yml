@@ -1,0 +1,93 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      APP_URL: "http://localhost:${BACKEND_PORT:-8000}"
+      FRONTEND_URL: "http://localhost:${FRONTEND_PORT:-3000}"
+      PHP_CLI_SERVER_WORKERS: "4"
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f .env ]; then cp .env.example .env; fi
+        composer install --no-interaction --prefer-dist
+        if ! grep -qE '^APP_KEY=base64:' .env; then php artisan key:generate --force; fi
+        php artisan serve --host=0.0.0.0 --port=8000 --no-reload
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "exit(@file_get_contents('http://127.0.0.1:8000/api/health') === false ? 1 : 0);",
+        ]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 180s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    env_file:
+      - ./frontend/.env
+    environment:
+      LARAVEL_API_URL: http://backend:8000
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      backend:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - npm install && npm run dev -- --hostname 0.0.0.0 --port 3000
+
+  # Optional evaluation service. Not started by `docker compose up`.
+  # Enable with: docker compose --profile valhalla up -d valhalla
+  # Do not start until an OSM extract is in valhalla/custom_files/.
+  # Image and env vars: https://github.com/valhalla/valhalla/blob/master/docker/README.md
+  valhalla:
+    profiles: ["valhalla"]
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    volumes:
+      - ./valhalla/custom_files:/custom_files
+    environment:
+      use_tiles_ignore_pbf: "True"
+      force_rebuild: "False"
+      build_elevation: "False"
+      build_admins: "True"
+      build_time_zones: "True"
+      serve_tiles: "True"
+      server_threads: "${VALHALLA_SERVER_THREADS:-2}"
+    expose:
+      - "8002"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "-s", "http://localhost:8002/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 300s
+
+volumes:
+  backend_vendor:
+  frontend_node_modules:

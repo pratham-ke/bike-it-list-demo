@@ -1,0 +1,51 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.tmp-*
+.idea/
+.vscode/
+.cursor/
+
+# Dependencies and build output
+node_modules/
+vendor/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+
+# PHP / Laravel local caches
+.phpunit.result.cache
+.phpunit.cache/
+auth.json
+Homestead.json
+Homestead.yaml
+
+# Valhalla generated tiles and OSM extracts
+valhalla/custom_files/**
+!valhalla/custom_files/.gitkeep
+*.osm.pbf
+valhalla_tiles.tar
+
+# Local evaluation captures (not source)
+eval-screenshots/
+
+# Next.js / Laravel agent bootstrap files regenerated locally
+frontend/AGENTS.md
+backend/AGENTS.md
+backend/CLAUDE.md
+
+# create-next-app boilerplate; root README is the project guide
+frontend/README.md
+
+# Large marketing decks kept on disk but not part of the demo source
+BIL-INVESTOR-DECK-2026-04-01-final.pdf
+GTL_Pitchdeck_260126.pdf

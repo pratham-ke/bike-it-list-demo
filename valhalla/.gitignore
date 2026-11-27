@@ -1,0 +1,3 @@
+# Generated tiles, OSM extracts, and Valhalla working files. Do not commit.
+custom_files/*
+!custom_files/.gitkeep
